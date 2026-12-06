@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { X, CreditCard, ShieldCheck, Loader2, Calendar, Users, Moon } from 'lucide-react';
-import { VillaUnit, formatRupiah } from '../config/villaConfig';
+import { VillaUnit, formatRupiah, formatTanggalIndo } from '../config/villaConfig';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -31,6 +32,8 @@ export function BookingModal({
   const [notes, setNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  useModalBehavior(isOpen, onClose, isSubmitting);
 
   if (!isOpen) return null;
 
@@ -100,7 +103,7 @@ export function BookingModal({
         return;
       }
 
-      throw new Error('Link pembayaran DOKU tidak tersedia.');
+      throw new Error('Tautan pembayaran DOKU tidak tersedia.');
     } catch (err) {
       if (err instanceof TypeError) {
         setErrorMsg(
@@ -120,6 +123,9 @@ export function BookingModal({
 
   return (
     <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#153323]/65 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
@@ -158,7 +164,7 @@ export function BookingModal({
               <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#1A2B22]/75">
                 <span className="inline-flex items-center gap-1">
                   <Calendar className="h-3.5 w-3.5 text-[#3B7A57]" />
-                  {checkInDate} → {checkOutDate}
+                  {formatTanggalIndo(checkInDate)} → {formatTanggalIndo(checkOutDate)}
                 </span>
                 <span className="inline-flex items-center gap-1">
                   <Moon className="h-3.5 w-3.5 text-[#3B7A57]" />
@@ -248,7 +254,7 @@ export function BookingModal({
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Misal: perkiraan jam tiba, kebutuhan alat BBQ, atau extra bed"
+              placeholder="Misalnya: perkiraan jam tiba, kebutuhan alat BBQ, atau extra bed"
               className="mt-1.5 w-full rounded-xl border border-[#1E4631]/20 bg-[#F4F8F4] px-4 py-2.5 text-sm text-[#1A2B22] focus:border-[#1E4631] focus:outline-none"
             />
           </div>

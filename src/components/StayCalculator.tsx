@@ -7,8 +7,16 @@ import {
   Users,
   Moon,
   ShieldCheck,
+  Minus,
+  Plus,
 } from 'lucide-react';
-import { VILLAS, VILLA_CONFIG, formatRupiah, buildWhatsAppUrl } from '../config/villaConfig';
+import {
+  VILLAS,
+  VILLA_CONFIG,
+  formatRupiah,
+  formatTanggalIndo,
+  buildWhatsAppUrl,
+} from '../config/villaConfig';
 import { BookingModal } from './BookingModal';
 
 interface StayCalculatorProps {
@@ -74,14 +82,14 @@ export function StayCalculator({
   };
 
   const waMessage = [
-    `Halo admin ${VILLA_CONFIG.brandName}, saya ingin menanyakan ketersediaan & reservasi:`,
+    `Halo Admin ${VILLA_CONFIG.brandName}, saya ingin menanyakan ketersediaan & reservasi:`,
     `- Unit: *${selectedVilla.name}* (Kapasitas ${selectedVilla.capacity} pax)`,
-    `- Check-in: ${checkInDate || '(belum ditentukan)'}`,
+    `- Check-in: ${checkInDate ? formatTanggalIndo(checkInDate) : '(belum ditentukan)'}`,
     `- Lama menginap: ${nights} malam`,
     `- Jumlah tamu: ${guests} orang`,
     `- Estimasi total: ${formatRupiah(totalCost)}`,
     '',
-    'Mohon info ketersediaan dan tarif terbarunya. Terima kasih!',
+    'Mohon informasi ketersediaan dan tarif terbarunya. Terima kasih!',
   ].join('\n');
 
   const waUrl = buildWhatsAppUrl(waMessage);
@@ -133,15 +141,37 @@ export function StayCalculator({
                 <Moon className="h-3.5 w-3.5 text-[#3B7A57]" />
                 Jumlah Malam
               </label>
-              <input
-                id="nights-input"
-                type="number"
-                min={1}
-                max={30}
-                value={nights}
-                onChange={(e) => setNights(Math.max(1, Number(e.target.value) || 1))}
-                className="mt-1.5 w-full rounded-xl border border-[#1E4631]/20 bg-[#F4F8F4] px-4 py-3 text-sm font-medium text-[#1A2B22] focus:border-[#1E4631] focus:outline-none"
-              />
+              <div className="mt-1.5 flex items-center overflow-hidden rounded-xl border border-[#1E4631]/20 bg-[#F4F8F4]">
+                <button
+                  type="button"
+                  onClick={() => setNights((prev) => Math.max(1, prev - 1))}
+                  disabled={nights <= 1}
+                  aria-label="Kurangi jumlah malam"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-[#1E4631] transition hover:bg-[#E8F0E7] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <input
+                  id="nights-input"
+                  type="number"
+                  min={1}
+                  max={30}
+                  value={nights}
+                  onChange={(e) =>
+                    setNights(Math.min(30, Math.max(1, Number(e.target.value) || 1)))
+                  }
+                  className="h-11 w-full bg-transparent text-center text-sm font-bold text-[#1A2B22] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setNights((prev) => Math.min(30, prev + 1))}
+                  disabled={nights >= 30}
+                  aria-label="Tambah jumlah malam"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-[#1E4631] transition hover:bg-[#E8F0E7] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div>
@@ -152,15 +182,37 @@ export function StayCalculator({
                 <Users className="h-3.5 w-3.5 text-[#3B7A57]" />
                 Jumlah Tamu (Pax)
               </label>
-              <input
-                id="guests-input"
-                type="number"
-                min={1}
-                max={50}
-                value={guests}
-                onChange={(e) => setGuests(Math.max(1, Number(e.target.value) || 1))}
-                className="mt-1.5 w-full rounded-xl border border-[#1E4631]/20 bg-[#F4F8F4] px-4 py-3 text-sm font-medium text-[#1A2B22] focus:border-[#1E4631] focus:outline-none"
-              />
+              <div className="mt-1.5 flex items-center overflow-hidden rounded-xl border border-[#1E4631]/20 bg-[#F4F8F4]">
+                <button
+                  type="button"
+                  onClick={() => setGuests((prev) => Math.max(1, prev - 1))}
+                  disabled={guests <= 1}
+                  aria-label="Kurangi jumlah tamu"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-[#1E4631] transition hover:bg-[#E8F0E7] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <input
+                  id="guests-input"
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={guests}
+                  onChange={(e) =>
+                    setGuests(Math.min(50, Math.max(1, Number(e.target.value) || 1)))
+                  }
+                  className="h-11 w-full bg-transparent text-center text-sm font-bold text-[#1A2B22] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setGuests((prev) => Math.min(50, prev + 1))}
+                  disabled={guests >= 50}
+                  aria-label="Tambah jumlah tamu"
+                  className="flex h-11 w-11 shrink-0 items-center justify-center text-[#1E4631] transition hover:bg-[#E8F0E7] disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             <div className="sm:col-span-2">
@@ -185,7 +237,9 @@ export function StayCalculator({
               />
               {checkInDate && checkOutDate && (
                 <p className="mt-1.5 text-xs text-[#3B7A57]">
-                  Estimasi Check-out: <span className="font-semibold">{checkOutDate}</span> ({nights}{' '}
+                  Jadwal menginap:{' '}
+                  <span className="font-semibold">{formatTanggalIndo(checkInDate)}</span> →{' '}
+                  <span className="font-semibold">{formatTanggalIndo(checkOutDate)}</span> ({nights}{' '}
                   malam)
                 </p>
               )}
@@ -226,10 +280,10 @@ export function StayCalculator({
                 <span className="font-semibold">{nights} malam</span>
               </div>
               {checkInDate && checkOutDate && (
-                <div className="flex justify-between">
+                <div className="flex justify-between gap-3">
                   <span className="text-white/75">Jadwal</span>
-                  <span className="font-semibold">
-                    {checkInDate} → {checkOutDate}
+                  <span className="text-right font-semibold">
+                    {formatTanggalIndo(checkInDate)} → {formatTanggalIndo(checkOutDate)}
                   </span>
                 </div>
               )}

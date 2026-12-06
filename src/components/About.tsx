@@ -11,7 +11,7 @@ const HIGHLIGHTS = [
     icon: TreePine,
     title: 'Konsep Villa Kayu Asri',
     description:
-      'Berdiri di atas lahan luas ± 7.650 m² yang rindang, sejuk, dan jauh dari hiruk-pikuk kota.',
+      'Berdiri di atas lahan luas ± 7.650 m² yang rindang, sejuk, dan jauh dari hiruk pikuk kota.',
   },
   {
     icon: Users,
@@ -23,7 +23,7 @@ const HIGHLIGHTS = [
     icon: Wallet,
     title: 'Harga Ramah di Kantong',
     description:
-      'Tarif ekonomis mulai Rp 650.000/malam—pilihan favorit untuk staycation dan healing di Puncak.',
+      'Tarif ekonomis mulai Rp 650.000/malam — pilihan favorit untuk staycation dan healing di Puncak.',
   },
 ];
 
@@ -32,13 +32,13 @@ export function About() {
     <section id="tentang" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-20">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-xs font-semibold tracking-widest text-[#3B7A57] uppercase">
-          Tentang Villa Boenda Moelia
+          Tentang BOENDA MOELIA RESORT
         </p>
         <h2 className="mt-2 font-serif text-3xl font-bold text-[#1E4631] sm:text-4xl">
           Ketenangan Alam Pegunungan untuk Setiap Momen
         </h2>
         <p className="mt-3 text-base text-[#1A2B22]/75">
-          Berlokasi strategis di Megamendung, Cipayung, Puncak, Villa Boenda Moelia
+          Berlokasi strategis di Megamendung, Cipayung, Puncak, BOENDA MOELIA RESORT
           menghadirkan penginapan bernuansa kayu yang hangat dan ramah keluarga.
         </p>
       </div>

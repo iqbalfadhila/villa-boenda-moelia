@@ -5,15 +5,20 @@ import { About } from './components/About';
 import { VillaCatalog } from './components/VillaCatalog';
 import { StayCalculator } from './components/StayCalculator';
 import { Facilities } from './components/Facilities';
+import { TestimonialsAndFaq } from './components/TestimonialsAndFaq';
 import { LocationContact } from './components/LocationContact';
 import { Footer } from './components/Footer';
 import { PaymentStatusModal } from './components/PaymentStatusModal';
+import { OrderLookupModal } from './components/OrderLookupModal';
+import { FloatingWhatsApp } from './components/FloatingWhatsApp';
+import { MobileStickyBar } from './components/MobileStickyBar';
 import { VILLAS } from './config/villaConfig';
 
 export function App() {
   const [selectedVillaId, setSelectedVillaId] = useState<string>(VILLAS[0].id);
   const [activeInvoice, setActiveInvoice] = useState<string | null>(null);
   const [isMockCheckout, setIsMockCheckout] = useState<boolean>(false);
+  const [isOrderLookupOpen, setIsOrderLookupOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -39,9 +44,14 @@ export function App() {
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
   };
 
+  const handleInvoiceFound = (invoiceNumber: string, isMockPending: boolean) => {
+    setActiveInvoice(invoiceNumber);
+    setIsMockCheckout(isMockPending);
+  };
+
   return (
     <div className="min-h-screen bg-[#F4F8F4] text-[#1A2B22]">
-      <Navbar />
+      <Navbar onOpenOrderLookup={() => setIsOrderLookupOpen(true)} />
       <main>
         <Hero />
         <About />
@@ -55,9 +65,17 @@ export function App() {
           onMockCheckoutStart={handleMockCheckoutStart}
         />
         <Facilities />
+        <TestimonialsAndFaq />
         <LocationContact />
       </main>
-      <Footer />
+      <Footer onOpenOrderLookup={() => setIsOrderLookupOpen(true)} />
+      <MobileStickyBar selectedVillaId={selectedVillaId} />
+      <FloatingWhatsApp />
+      <OrderLookupModal
+        isOpen={isOrderLookupOpen}
+        onClose={() => setIsOrderLookupOpen(false)}
+        onInvoiceFound={handleInvoiceFound}
+      />
       <PaymentStatusModal
         invoiceNumber={activeInvoice}
         isMockCheckout={isMockCheckout}

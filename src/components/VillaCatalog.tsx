@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Users, CheckCircle2, Home, Leaf } from 'lucide-react';
+import { Users, CheckCircle2, Home, Leaf, Eye, Star } from 'lucide-react';
 import { VILLAS, VillaUnit, formatRupiah } from '../config/villaConfig';
+import { VillaDetailModal } from './VillaDetailModal';
 
 interface VillaCatalogProps {
   selectedVillaId: string;
@@ -11,6 +12,7 @@ type FilterType = 'all' | 'small' | 'large';
 
 export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogProps) {
   const [filter, setFilter] = useState<FilterType>('all');
+  const [detailVilla, setDetailVilla] = useState<VillaUnit | null>(null);
 
   const filteredVillas = VILLAS.filter((villa) => {
     if (filter === 'all') return true;
@@ -32,10 +34,10 @@ export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogPro
           <div>
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-widest text-[#3B7A57] uppercase">
               <Leaf className="h-3.5 w-3.5" />
-              Price List & Pilihan Unit
+              Daftar Harga & Pilihan Unit
             </p>
             <h2 className="mt-2 font-serif text-3xl font-bold text-[#1E4631] sm:text-4xl">
-              Daftar Villa Boenda Moelia
+              Daftar Unit BOENDA MOELIA RESORT
             </h2>
             <p className="mt-2 max-w-xl text-sm text-[#1A2B22]/75 sm:text-base">
               Pilih unit sesuai jumlah rombongan Anda. Klik &ldquo;Pilih Unit Ini&rdquo;
@@ -65,7 +67,14 @@ export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogPro
           </div>
         </div>
 
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 flex items-center justify-between text-xs text-[#1A2B22]/70">
+          <span>
+            Menampilkan <strong className="text-[#1E4631]">{filteredVillas.length}</strong> dari{' '}
+            {VILLAS.length} unit tersedia
+          </span>
+        </div>
+
+        <div className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {filteredVillas.map((villa) => {
             const isSelected = villa.id === selectedVillaId;
             const perPaxEstimate = Math.round(villa.pricePerNight / villa.capacity);
@@ -80,8 +89,10 @@ export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogPro
                 }`}
               >
                 {/* Visual header placeholder */}
-                <div
-                  className="relative flex h-40 flex-col justify-between overflow-hidden p-4 text-white"
+                <button
+                  type="button"
+                  onClick={() => setDetailVilla(villa)}
+                  className="group relative flex h-40 w-full flex-col justify-between overflow-hidden p-4 text-left text-white"
                   style={{
                     background: `linear-gradient(135deg, ${villa.accentColor} 0%, #3B7A57 100%)`,
                   }}
@@ -99,7 +110,7 @@ export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogPro
                     />
                   </svg>
 
-                  <div className="relative flex items-center justify-between gap-2">
+                  <div className="relative flex w-full items-center justify-between gap-2">
                     <span className="rounded-full bg-white/15 px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm">
                       {villa.badge}
                     </span>
@@ -109,21 +120,27 @@ export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogPro
                     </span>
                   </div>
 
-                  <div className="relative flex items-end justify-between">
+                  <div className="relative flex w-full items-end justify-between">
                     <div>
-                      <p className="text-[10px] tracking-wider text-white/75 uppercase">
-                        Placeholder Foto Unit
+                      <p className="text-[10px] tracking-wider text-white/75 uppercase transition group-hover:text-white">
+                        Klik untuk detail unit
                       </p>
                       <h3 className="font-serif text-xl font-bold text-white">
                         {villa.name}
                       </h3>
                     </div>
-                    <Home className="h-7 w-7 text-white/30" />
+                    <Home className="h-7 w-7 text-white/30 transition group-hover:scale-110 group-hover:text-white/50" />
                   </div>
-                </div>
+                </button>
 
                 <div className="flex flex-1 flex-col p-5">
                   <div>
+                    {villa.featuredLabel && (
+                      <span className="mb-2 inline-flex items-center gap-1 rounded-full bg-[#D49B4B]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#9C6B23]">
+                        <Star className="h-3 w-3 fill-current text-[#D49B4B]" />
+                        {villa.featuredLabel}
+                      </span>
+                    )}
                     <p className="font-serif text-2xl font-bold text-[#1E4631]">
                       {formatRupiah(villa.pricePerNight)}
                     </p>
@@ -149,17 +166,27 @@ export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogPro
                       ))}
                     </ul>
 
-                    <button
-                      type="button"
-                      onClick={() => handleChooseVilla(villa)}
-                      className={`mt-5 w-full rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-                        isSelected
-                          ? 'bg-[#D49B4B] text-white shadow-sm hover:bg-[#c28a3d]'
-                          : 'bg-[#1E4631] text-white hover:bg-[#3B7A57]'
-                      }`}
-                    >
-                      {isSelected ? 'Terpilih di Kalkulator' : 'Pilih Unit Ini'}
-                    </button>
+                    <div className="mt-5 flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDetailVilla(villa)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#1E4631]/20 px-3 py-2.5 text-sm font-semibold text-[#1E4631] transition hover:bg-[#F4F8F4]"
+                      >
+                        <Eye className="h-4 w-4" />
+                        Detail
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleChooseVilla(villa)}
+                        className={`flex-1 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                          isSelected
+                            ? 'bg-[#D49B4B] text-white shadow-sm hover:bg-[#c28a3d]'
+                            : 'bg-[#1E4631] text-white hover:bg-[#3B7A57]'
+                        }`}
+                      >
+                        {isSelected ? 'Terpilih' : 'Pilih Unit Ini'}
+                      </button>
+                    </div>
                   </div>
                 </div>
               </article>
@@ -168,10 +195,17 @@ export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogPro
         </div>
 
         <p className="mt-6 text-center text-xs text-[#1A2B22]/65">
-          * Tarif di atas mengacu pada Price List BM Villa Megamendung. Harga dapat berbeda saat
-          akhir pekan (weekend) atau musim liburan—mohon konfirmasi ketersediaan sebelum memesan.
+          * Tarif di atas mengacu pada daftar harga BOENDA MOELIA RESORT. Harga dapat berbeda saat
+          akhir pekan (weekend) atau musim liburan — mohon konfirmasi ketersediaan sebelum memesan.
         </p>
       </div>
+
+      <VillaDetailModal
+        villa={detailVilla}
+        isSelected={detailVilla?.id === selectedVillaId}
+        onClose={() => setDetailVilla(null)}
+        onChoose={handleChooseVilla}
+      />
     </section>
   );
 }

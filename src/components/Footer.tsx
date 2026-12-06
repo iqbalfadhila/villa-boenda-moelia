@@ -1,9 +1,13 @@
 import { Mountain } from 'lucide-react';
 import { VILLA_CONFIG } from '../config/villaConfig';
 
-export function Footer() {
+interface FooterProps {
+  onOpenOrderLookup: () => void;
+}
+
+export function Footer({ onOpenOrderLookup }: FooterProps) {
   return (
-    <footer className="border-t border-[#1E4631]/10 bg-[#153323] py-10 text-white">
+    <footer className="border-t border-[#1E4631]/10 bg-[#153323] pt-10 pb-24 text-white sm:py-10">
       <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 text-center sm:flex-row sm:px-6 sm:text-left">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1E4631] text-[#A8CBB7]">
@@ -34,9 +38,24 @@ export function Footer() {
           >
             Instagram
           </a>
+          <a
+            href={VILLA_CONFIG.tiktokUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hover:text-white"
+          >
+            TikTok
+          </a>
           <a href="#kalkulator" className="hover:text-white">
             Pesan Langsung
           </a>
+          <button
+            type="button"
+            onClick={onOpenOrderLookup}
+            className="hover:text-white"
+          >
+            Cek Pesanan
+          </button>
         </div>
       </div>
     </footer>

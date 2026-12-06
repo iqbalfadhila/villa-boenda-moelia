@@ -10,7 +10,13 @@ import {
   CreditCard,
   ShieldAlert,
 } from 'lucide-react';
-import { VILLA_CONFIG, formatRupiah, buildWhatsAppUrl } from '../config/villaConfig';
+import {
+  VILLA_CONFIG,
+  formatRupiah,
+  formatTanggalIndo,
+  buildWhatsAppUrl,
+} from '../config/villaConfig';
+import { useModalBehavior } from '../hooks/useModalBehavior';
 
 interface BookingRecord {
   invoiceNumber: string;
@@ -58,6 +64,8 @@ export function PaymentStatusModal({
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedMethod, setSelectedMethod] = useState(MOCK_METHODS[0]);
+
+  useModalBehavior(Boolean(invoiceNumber), onClose, actionLoading);
 
   const fetchStatus = useCallback(async () => {
     if (!invoiceNumber) return;
@@ -156,11 +164,11 @@ export function PaymentStatusModal({
 
   const waReceiptMessage = booking
     ? [
-        `Halo admin ${VILLA_CONFIG.brandName}, saya sudah melakukan pemesanan melalui website:`,
+        `Halo Admin ${VILLA_CONFIG.brandName}, saya sudah melakukan pemesanan melalui website:`,
         `- No. Invoice: *${booking.invoiceNumber}*`,
         `- Status Pembayaran: *${booking.status === 'PAID' ? 'LUNAS' : booking.status}*`,
         `- Unit Villa: *${booking.villaName}*`,
-        `- Check-in / Check-out: ${booking.checkInDate} s/d ${booking.checkOutDate} (${booking.nights} malam)`,
+        `- Check-in / Check-out: ${formatTanggalIndo(booking.checkInDate)} s.d. ${formatTanggalIndo(booking.checkOutDate)} (${booking.nights} malam)`,
         `- Tamu: ${booking.guests} orang`,
         `- Nama Pemesan: ${booking.customer.name} (${booking.customer.phone})`,
         `- Total: ${formatRupiah(booking.amount)}`,
@@ -174,6 +182,9 @@ export function PaymentStatusModal({
 
   return (
     <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !actionLoading) onClose();
+      }}
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#153323]/65 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
@@ -338,8 +349,9 @@ export function PaymentStatusModal({
               </div>
               <div className="flex justify-between gap-4">
                 <span className="text-[#1A2B22]/70">Jadwal Menginap</span>
-                <span className="font-semibold text-[#1A2B22]">
-                  {booking.checkInDate} → {booking.checkOutDate} ({booking.nights} malam)
+                <span className="text-right font-semibold text-[#1A2B22]">
+                  {formatTanggalIndo(booking.checkInDate)} →{' '}
+                  {formatTanggalIndo(booking.checkOutDate)} ({booking.nights} malam)
                 </span>
               </div>
               <div className="flex justify-between gap-4">

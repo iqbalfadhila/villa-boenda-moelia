@@ -35,13 +35,13 @@ export function Hero() {
             {VILLA_CONFIG.brandName}
           </h1>
           <p className="mt-3 font-serif text-lg italic text-[#E8B86D] sm:text-xl">
-            "{VILLA_CONFIG.tagline}"
+            &ldquo;{VILLA_CONFIG.tagline}&rdquo;
           </p>
 
           <p className="mt-5 max-w-xl text-base leading-relaxed text-white/85 sm:text-lg">
             Kompleks villa kayu bernuansa alam di dataran tinggi Megamendung. Nikmati udara
-            sejuk pegunungan dengan pemandangan langsung ke arah Gunung Salak, Gede, dan
-            Pangrango—nyaman untuk liburan keluarga maupun rombongan.
+            sejuk pegunungan dengan pemandangan langsung ke arah Gunung Salak, Gunung Gede, dan
+            Gunung Pangrango — nyaman untuk liburan keluarga maupun rombongan.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-3.5">
@@ -56,7 +56,7 @@ export function Hero() {
               href="#kalkulator"
               className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20"
             >
-              Pesan Langsung di Web
+              Pesan Langsung di Website
               <CalendarCheck className="h-4 w-4" />
             </a>
           </div>
@@ -82,7 +82,7 @@ export function Hero() {
             <dl className="mt-4 space-y-3 text-sm">
               <div className="flex justify-between gap-4">
                 <dt className="text-white/75">Pilihan Unit</dt>
-                <dd className="font-semibold text-white">8 Tipe Villa (3 – 15 Pax)</dd>
+                <dd className="font-semibold text-white">8 Tipe Villa (3–15 Pax)</dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-white/75">Tarif Mulai Dari</dt>
@@ -102,6 +102,19 @@ export function Hero() {
                     className="font-semibold text-[#E8B86D] underline decoration-[#E8B86D]/50 underline-offset-4 hover:text-white"
                   >
                     {VILLA_CONFIG.instagramHandle}
+                  </a>
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-white/75">TikTok Resmi</dt>
+                <dd>
+                  <a
+                    href={VILLA_CONFIG.tiktokUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-[#E8B86D] underline decoration-[#E8B86D]/50 underline-offset-4 hover:text-white"
+                  >
+                    {VILLA_CONFIG.tiktokHandle}
                   </a>
                 </dd>
               </div>

@@ -1,16 +1,21 @@
 import { useState } from 'react';
-import { Menu, X, Mountain } from 'lucide-react';
+import { Menu, X, Mountain, Search } from 'lucide-react';
 import { VILLA_CONFIG } from '../config/villaConfig';
+
+interface NavbarProps {
+  onOpenOrderLookup: () => void;
+}
 
 const NAV_LINKS = [
   { label: 'Tentang', href: '#tentang' },
   { label: 'Daftar Villa', href: '#daftar-villa' },
   { label: 'Kalkulator', href: '#kalkulator' },
   { label: 'Fasilitas', href: '#fasilitas' },
+  { label: 'FAQ', href: '#faq' },
   { label: 'Lokasi', href: '#lokasi' },
 ];
 
-export function Navbar() {
+export function Navbar({ onOpenOrderLookup }: NavbarProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -30,19 +35,27 @@ export function Navbar() {
           </div>
         </a>
 
-        <nav className="hidden items-center gap-7 md:flex">
+        <nav className="hidden items-center gap-5 lg:flex xl:gap-6">
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="text-sm font-medium text-[#1A2B22]/80 transition-colors hover:text-[#1E4631]"
+              className="whitespace-nowrap text-sm font-medium text-[#1A2B22]/80 transition-colors hover:text-[#1E4631]"
             >
               {link.label}
             </a>
           ))}
+          <button
+            type="button"
+            onClick={onOpenOrderLookup}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#1E4631]/20 bg-white px-4 py-2 text-sm font-semibold text-[#1E4631] transition hover:bg-[#E8F0E7]"
+          >
+            <Search className="h-3.5 w-3.5 text-[#3B7A57]" />
+            Cek Pesanan
+          </button>
           <a
             href="#kalkulator"
-            className="rounded-full bg-[#1E4631] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3B7A57]"
+            className="whitespace-nowrap rounded-full bg-[#1E4631] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3B7A57]"
           >
             Pesan Sekarang
           </a>
@@ -51,15 +64,15 @@ export function Navbar() {
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          aria-label="Toggle menu"
-          className="rounded-lg p-2 text-[#1E4631] hover:bg-[#1E4631]/10 md:hidden"
+          aria-label="Buka menu navigasi"
+          className="rounded-lg p-2 text-[#1E4631] hover:bg-[#1E4631]/10 lg:hidden"
         >
           {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
         </button>
       </div>
 
       {isOpen && (
-        <div className="border-t border-[#1E4631]/10 bg-[#F4F8F4] px-4 py-4 md:hidden">
+        <div className="border-t border-[#1E4631]/10 bg-[#F4F8F4] px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-3">
             {NAV_LINKS.map((link) => (
               <a
@@ -71,10 +84,21 @@ export function Navbar() {
                 {link.label}
               </a>
             ))}
+            <button
+              type="button"
+              onClick={() => {
+                setIsOpen(false);
+                onOpenOrderLookup();
+              }}
+              className="mt-1 inline-flex items-center justify-center gap-1.5 rounded-full border border-[#1E4631]/20 bg-white px-5 py-2.5 text-sm font-semibold text-[#1E4631]"
+            >
+              <Search className="h-4 w-4 text-[#3B7A57]" />
+              Cek Pesanan
+            </button>
             <a
               href="#kalkulator"
               onClick={() => setIsOpen(false)}
-              className="mt-1 rounded-full bg-[#1E4631] px-5 py-2.5 text-center text-sm font-semibold text-white"
+              className="rounded-full bg-[#1E4631] px-5 py-2.5 text-center text-sm font-semibold text-white"
             >
               Pesan Sekarang
             </a>

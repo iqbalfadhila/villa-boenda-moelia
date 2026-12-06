@@ -3,7 +3,7 @@ import { VILLA_CONFIG, buildWhatsAppUrl } from '../config/villaConfig';
 
 export function LocationContact() {
   const defaultWaUrl = buildWhatsAppUrl(
-    `Halo admin ${VILLA_CONFIG.brandName}, saya ingin bertanya mengenai informasi dan ketersediaan villa.`
+    `Halo Admin ${VILLA_CONFIG.brandName}, saya ingin bertanya mengenai informasi dan ketersediaan villa.`
   );
 
   return (
@@ -59,6 +59,31 @@ export function LocationContact() {
               </a>
 
               <a
+                href={VILLA_CONFIG.tiktokUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between rounded-2xl border border-[#1E4631]/12 bg-white p-4 shadow-sm transition hover:border-[#3B7A57]"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#153323] text-white">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                      className="h-5 w-5"
+                    >
+                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3 15.68 6.34 6.34 0 0 0 9.34 22a6.34 6.34 0 0 0 6.34-6.34V8.7a8.26 8.26 0 0 0 4.78 1.52V6.78a4.85 4.85 0 0 1-.87-.09Z" />
+                    </svg>
+                  </span>
+                  <div>
+                    <p className="text-sm font-bold text-[#1E4631]">TikTok Resmi</p>
+                    <p className="text-xs text-[#1A2B22]/65">{VILLA_CONFIG.tiktokHandle}</p>
+                  </div>
+                </div>
+                <ExternalLink className="h-4 w-4 text-[#1E4631]/60" />
+              </a>
+
+              <a
                 href="#kalkulator"
                 className="flex items-center justify-between rounded-2xl border border-[#1E4631]/12 bg-white p-4 shadow-sm transition hover:border-[#3B7A57]"
               >
@@ -91,7 +116,7 @@ export function LocationContact() {
 
         <div className="overflow-hidden rounded-3xl border border-[#1E4631]/12 bg-white shadow-sm lg:col-span-7">
           <iframe
-            title="Peta Lokasi Villa Boenda Moelia"
+            title="Peta Lokasi BOENDA MOELIA RESORT"
             src={VILLA_CONFIG.googleMapsEmbedUrl}
             className="h-80 w-full border-0 sm:h-full sm:min-h-[400px]"
             loading="lazy"

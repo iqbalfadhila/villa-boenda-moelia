@@ -17,7 +17,7 @@ export function Facilities() {
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <p className="text-xs font-semibold tracking-widest text-[#A8CBB7] uppercase">
-              Fasilitas Villa
+              Fasilitas Resort
             </p>
             <h2 className="mt-2 font-serif text-3xl font-bold sm:text-4xl">
               Lengkap untuk Liburan Keluarga & Gathering
