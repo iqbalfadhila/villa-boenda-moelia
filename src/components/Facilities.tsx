@@ -1,4 +1,4 @@
-import { Waves, Trees, Sparkles, Flame, Utensils, Wifi, MapPin } from 'lucide-react';
+import { Waves, Trees, Sparkles, Flame, Utensils, Wifi, MapPin, ExternalLink } from 'lucide-react';
 import { FACILITIES, NEARBY_ATTRACTIONS } from '../config/villaConfig';
 
 const ICON_MAP = {
@@ -62,20 +62,46 @@ export function Facilities() {
               </p>
 
               <ul className="mt-6 space-y-3">
-                {NEARBY_ATTRACTIONS.map((place) => (
-                  <li
-                    key={place.name}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-white/5 px-4 py-3 text-sm"
-                  >
-                    <span className="flex items-center gap-2.5 font-medium text-white">
-                      <MapPin className="h-4 w-4 shrink-0 text-[#E8B86D]" />
-                      {place.name}
-                    </span>
-                    <span className="shrink-0 text-xs font-semibold text-[#A8CBB7]">
-                      {place.distance}
-                    </span>
-                  </li>
-                ))}
+                {NEARBY_ATTRACTIONS.map((place) => {
+                  const content = (
+                    <>
+                      <span className="flex items-start gap-2.5">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#E8B86D]" />
+                        <span>
+                          <span className="block font-medium text-white">{place.name}</span>
+                          {place.note && (
+                            <span className="mt-0.5 block text-[11px] text-white/65">
+                              {place.note}
+                            </span>
+                          )}
+                        </span>
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#A8CBB7]">
+                        {place.distance}
+                        {place.mapUrl && <ExternalLink className="h-3.5 w-3.5 text-[#E8B86D]" />}
+                      </span>
+                    </>
+                  );
+
+                  return (
+                    <li key={place.name}>
+                      {place.mapUrl ? (
+                        <a
+                          href={place.mapUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center justify-between gap-3 rounded-xl bg-white/5 px-4 py-3 text-sm transition hover:bg-white/10"
+                        >
+                          {content}
+                        </a>
+                      ) : (
+                        <div className="flex items-center justify-between gap-3 rounded-xl bg-white/5 px-4 py-3 text-sm">
+                          {content}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>

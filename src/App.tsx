@@ -19,6 +19,7 @@ export function App() {
   const [activeInvoice, setActiveInvoice] = useState<string | null>(null);
   const [isMockCheckout, setIsMockCheckout] = useState<boolean>(false);
   const [isOrderLookupOpen, setIsOrderLookupOpen] = useState<boolean>(false);
+  const [availabilityVersion, setAvailabilityVersion] = useState<number>(0);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -37,6 +38,7 @@ export function App() {
   const handleClosePaymentStatus = () => {
     setActiveInvoice(null);
     setIsMockCheckout(false);
+    setAvailabilityVersion((v) => v + 1);
     const url = new URL(window.location.href);
     url.searchParams.delete('invoice');
     url.searchParams.delete('mock_checkout');
@@ -63,6 +65,7 @@ export function App() {
           selectedVillaId={selectedVillaId}
           onSelectVilla={setSelectedVillaId}
           onMockCheckoutStart={handleMockCheckoutStart}
+          availabilityVersion={availabilityVersion}
         />
         <Facilities />
         <TestimonialsAndFaq />
@@ -80,6 +83,7 @@ export function App() {
         invoiceNumber={activeInvoice}
         isMockCheckout={isMockCheckout}
         onClose={handleClosePaymentStatus}
+        onBookingUpdated={() => setAvailabilityVersion((v) => v + 1)}
       />
     </div>
   );

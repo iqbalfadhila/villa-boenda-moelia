@@ -145,7 +145,13 @@ export function VillaCatalog({ selectedVillaId, onSelectVilla }: VillaCatalogPro
                       {formatRupiah(villa.pricePerNight)}
                     </p>
                     <p className="text-xs text-[#1A2B22]/65">
-                      per malam · ± {formatRupiah(perPaxEstimate)} / orang jika penuh
+                      Weekday · Weekend{' '}
+                      <span className="font-semibold text-[#9C6B23]">
+                        {formatRupiah(villa.weekendPricePerNight)}
+                      </span>
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#1A2B22]/60">
+                      ± {formatRupiah(perPaxEstimate)} / orang jika penuh
                     </p>
                   </div>
 

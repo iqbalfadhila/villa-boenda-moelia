@@ -1,22 +1,24 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 import express from 'express';
-import { SERVER_VILLAS } from './villas.mjs';
+import { SERVER_VILLAS, calculateServerPricing } from './villas.mjs';
 import {
   isDokuConfigured,
   createDokuCheckoutPayment,
   checkDokuOrderStatus,
   verifyWebhookSignature,
 } from './doku.mjs';
+import {
+  getStorageMode,
+  datesOverlap,
+  expandDateRange,
+  saveBooking,
+  findBookingByInvoice,
+  updateBooking,
+  getPaidBookingsByVilla,
+} from './storage.mjs';
 
 const app = express();
-const DATA_DIR = process.env.VERCEL
-  ? path.join(os.tmpdir(), 'villa-boenda-moelia')
-  : path.resolve(process.cwd(), 'server', 'data');
-const BOOKINGS_FILE = path.join(DATA_DIR, 'bookings.json');
 
 app.use(
   express.json({
@@ -50,24 +52,6 @@ function getAppUrl(req) {
   }
 
   return 'http://localhost:5173';
-}
-
-function readBookings() {
-  try {
-    if (!fs.existsSync(BOOKINGS_FILE)) {
-      return [];
-    }
-    const raw = fs.readFileSync(BOOKINGS_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeBookings(bookings) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(BOOKINGS_FILE, JSON.stringify(bookings, null, 2), 'utf8');
 }
 
 function computeCheckOutDate(checkInDate, nights) {
@@ -107,12 +91,48 @@ app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     mode: isDokuConfigured() ? 'doku' : 'mock',
+    storage: getStorageMode(),
   });
+});
+
+app.get('/api/availability', async (req, res) => {
+  try {
+    const villaId = String(req.query.villaId || '').trim();
+    const villa = SERVER_VILLAS.find((v) => v.id === villaId);
+    if (!villa) {
+      return res.status(400).json({ error: 'Unit villa tidak ditemukan.' });
+    }
+
+    const paidBookings = await getPaidBookingsByVilla(villa.id);
+    const bookedDatesSet = new Set();
+    const bookedRanges = [];
+
+    for (const item of paidBookings) {
+      if (!item.checkInDate || !item.nights) continue;
+      for (const dateStr of expandDateRange(item.checkInDate, item.nights)) {
+        bookedDatesSet.add(dateStr);
+      }
+      bookedRanges.push({
+        checkInDate: item.checkInDate,
+        checkOutDate: item.checkOutDate,
+      });
+    }
+
+    return res.json({
+      villaId: villa.id,
+      storage: getStorageMode(),
+      bookedDates: Array.from(bookedDatesSet).sort(),
+      bookedRanges,
+    });
+  } catch (error) {
+    console.error('Availability error:', error);
+    return res.status(500).json({ error: 'Gagal memeriksa ketersediaan unit.' });
+  }
 });
 
 app.post('/api/doku/checkout', async (req, res) => {
   try {
-    const { villaId, nights, guests, checkInDate, customer } = req.body || {};
+    const { villaId, nights, guests, checkInDate, addons, customer } = req.body || {};
 
     const villa = SERVER_VILLAS.find((v) => v.id === villaId);
     if (!villa) {
@@ -150,8 +170,20 @@ app.post('/api/doku/checkout', async (req, res) => {
       return res.status(400).json({ error: 'Nomor WhatsApp / HP tidak valid.' });
     }
 
-    const totalAmount = villa.pricePerNight * parsedNights;
     const checkOutDate = computeCheckOutDate(checkInDate, parsedNights);
+
+    // Anti double-booking check against PAID reservations
+    const paidBookings = await getPaidBookingsByVilla(villa.id);
+    const conflictingBooking = paidBookings.find((existing) =>
+      datesOverlap(checkInDate, checkOutDate, existing.checkInDate, existing.checkOutDate)
+    );
+    if (conflictingBooking) {
+      return res.status(409).json({
+        error: `Maaf, tanggal yang dipilih sudah terisi untuk unit ${villa.name}. Silakan pilih tanggal lain yang tersedia.`,
+      });
+    }
+
+    const pricing = calculateServerPricing(villa, checkInDate, parsedNights, addons);
     const invoiceNumber = generateInvoiceNumber();
     const mode = isDokuConfigured() ? 'doku' : 'mock';
     const appUrl = getAppUrl(req);
@@ -162,10 +194,15 @@ app.post('/api/doku/checkout', async (req, res) => {
       villaName: villa.name,
       pricePerNight: villa.pricePerNight,
       nights: parsedNights,
+      weekdayNights: pricing.weekdayNights,
+      weekendNights: pricing.weekendNights,
       guests: parsedGuests,
       checkInDate,
       checkOutDate,
-      amount: totalAmount,
+      roomTotal: pricing.roomTotal,
+      addonsTotal: pricing.addonsTotal,
+      addons: pricing.normalizedAddons,
+      amount: pricing.totalAmount,
       customer: {
         name: customerName,
         email: customerEmail,
@@ -179,18 +216,17 @@ app.post('/api/doku/checkout', async (req, res) => {
       paidAt: null,
     };
 
-    const bookings = readBookings();
-    bookings.unshift(booking);
-    writeBookings(bookings);
+    await saveBooking(booking);
 
     if (mode === 'doku') {
       const callbackUrl = `${appUrl}/?invoice=${encodeURIComponent(invoiceNumber)}&payment=return`;
       const failedUrl = `${appUrl}/?invoice=${encodeURIComponent(invoiceNumber)}&payment=failed`;
       const dokuResult = await createDokuCheckoutPayment({
         invoiceNumber,
-        amount: totalAmount,
+        amount: pricing.totalAmount,
         villaName: villa.name,
         nights: parsedNights,
+        lineItems: pricing.lineItems,
         customer: booking.customer,
         callbackUrl,
         failedUrl,
@@ -199,7 +235,7 @@ app.post('/api/doku/checkout', async (req, res) => {
       return res.json({
         invoiceNumber,
         paymentUrl: dokuResult.paymentUrl,
-        amount: totalAmount,
+        amount: pricing.totalAmount,
         mode: 'doku',
         booking,
       });
@@ -209,7 +245,7 @@ app.post('/api/doku/checkout', async (req, res) => {
     return res.json({
       invoiceNumber,
       paymentUrl: mockPaymentUrl,
-      amount: totalAmount,
+      amount: pricing.totalAmount,
       mode: 'mock',
       booking,
     });
@@ -222,115 +258,149 @@ app.post('/api/doku/checkout', async (req, res) => {
 });
 
 app.get('/api/doku/status/:invoiceNumber', async (req, res) => {
-  const { invoiceNumber } = req.params;
-  const bookings = readBookings();
-  const idx = bookings.findIndex((b) => b.invoiceNumber === invoiceNumber);
+  try {
+    const { invoiceNumber } = req.params;
+    let booking = await findBookingByInvoice(invoiceNumber);
 
-  if (idx === -1) {
-    return res.status(404).json({ error: 'Data booking tidak ditemukan.' });
-  }
-
-  const booking = bookings[idx];
-  if (booking.status === 'PENDING' && booking.mode === 'doku' && isDokuConfigured()) {
-    try {
-      const dokuStatus = await checkDokuOrderStatus(invoiceNumber);
-      if (dokuStatus && dokuStatus.status !== booking.status) {
-        booking.status = dokuStatus.status;
-        if (dokuStatus.paymentMethod) {
-          booking.paymentMethod = dokuStatus.paymentMethod;
-        }
-        if (dokuStatus.status === 'PAID') {
-          booking.paidAt = new Date().toISOString();
-        }
-        bookings[idx] = booking;
-        writeBookings(bookings);
-      }
-    } catch (err) {
-      console.error('DOKU status check error:', err);
-    }
-  }
-
-  return res.json({ booking });
-});
-
-app.post('/api/doku/mock-pay/:invoiceNumber', (req, res) => {
-  const { invoiceNumber } = req.params;
-  const { status, paymentMethod, bookingFallback } = req.body || {};
-
-  const bookings = readBookings();
-  let idx = bookings.findIndex((b) => b.invoiceNumber === invoiceNumber);
-
-  if (idx === -1) {
-    if (
-      !isDokuConfigured() &&
-      bookingFallback &&
-      bookingFallback.invoiceNumber === invoiceNumber
-    ) {
-      const villa = SERVER_VILLAS.find((v) => v.id === bookingFallback.villaId);
-      const parsedNights = Number(bookingFallback.nights);
-      const parsedGuests = Number(bookingFallback.guests);
-
-      if (
-        !villa ||
-        !Number.isInteger(parsedNights) ||
-        parsedNights < 1 ||
-        parsedNights > 30 ||
-        !Number.isInteger(parsedGuests) ||
-        parsedGuests < 1 ||
-        parsedGuests > 50 ||
-        !isValidDateString(bookingFallback.checkInDate)
-      ) {
-        return res.status(400).json({ error: 'Data fallback booking tidak valid.' });
-      }
-
-      const reconstructed = {
-        invoiceNumber,
-        villaId: villa.id,
-        villaName: villa.name,
-        pricePerNight: villa.pricePerNight,
-        nights: parsedNights,
-        guests: parsedGuests,
-        checkInDate: bookingFallback.checkInDate,
-        checkOutDate: computeCheckOutDate(bookingFallback.checkInDate, parsedNights),
-        amount: villa.pricePerNight * parsedNights,
-        customer: {
-          name: String(bookingFallback.customer?.name || 'Tamu').trim(),
-          email: String(bookingFallback.customer?.email || '').trim(),
-          phone: normalizePhone(bookingFallback.customer?.phone),
-          notes: String(bookingFallback.customer?.notes || '').trim(),
-        },
-        status: 'PENDING',
-        mode: 'mock',
-        paymentMethod: null,
-        createdAt: bookingFallback.createdAt || new Date().toISOString(),
-        paidAt: null,
-      };
-      bookings.unshift(reconstructed);
-      idx = 0;
-    } else {
+    if (!booking) {
       return res.status(404).json({ error: 'Data booking tidak ditemukan.' });
     }
+
+    if (booking.status === 'PENDING' && booking.mode === 'doku' && isDokuConfigured()) {
+      try {
+        const dokuStatus = await checkDokuOrderStatus(invoiceNumber);
+        if (dokuStatus && dokuStatus.status !== booking.status) {
+          const updated = await updateBooking(invoiceNumber, {
+            status: dokuStatus.status,
+            paymentMethod: dokuStatus.paymentMethod || booking.paymentMethod,
+            paidAt: dokuStatus.status === 'PAID' ? new Date().toISOString() : booking.paidAt,
+          });
+          if (updated) {
+            booking = updated;
+          }
+        }
+      } catch (err) {
+        console.error('DOKU status check error:', err);
+      }
+    }
+
+    return res.json({ booking });
+  } catch (error) {
+    console.error('Status lookup error:', error);
+    return res.status(500).json({ error: 'Gagal memeriksa status booking.' });
   }
-
-  const booking = bookings[idx];
-  if (booking.mode !== 'mock' && isDokuConfigured()) {
-    return res.status(403).json({
-      error: 'Simulasi pembayaran hanya tersedia pada Mode Simulasi.',
-    });
-  }
-
-  const nextStatus = status === 'FAILED' ? 'FAILED' : 'PAID';
-  booking.status = nextStatus;
-  booking.paymentMethod = paymentMethod || 'DOKU Simulation';
-  booking.paidAt = nextStatus === 'PAID' ? new Date().toISOString() : null;
-
-  bookings[idx] = booking;
-  writeBookings(bookings);
-
-  return res.json({ booking });
 });
 
-app.post('/api/doku/webhook', (req, res) => {
+app.post('/api/doku/mock-pay/:invoiceNumber', async (req, res) => {
+  try {
+    const { invoiceNumber } = req.params;
+    const { status, paymentMethod, bookingFallback } = req.body || {};
+
+    let booking = await findBookingByInvoice(invoiceNumber);
+
+    if (!booking) {
+      if (
+        !isDokuConfigured() &&
+        bookingFallback &&
+        bookingFallback.invoiceNumber === invoiceNumber
+      ) {
+        const villa = SERVER_VILLAS.find((v) => v.id === bookingFallback.villaId);
+        const parsedNights = Number(bookingFallback.nights);
+        const parsedGuests = Number(bookingFallback.guests);
+
+        if (
+          !villa ||
+          !Number.isInteger(parsedNights) ||
+          parsedNights < 1 ||
+          parsedNights > 30 ||
+          !Number.isInteger(parsedGuests) ||
+          parsedGuests < 1 ||
+          parsedGuests > 50 ||
+          !isValidDateString(bookingFallback.checkInDate)
+        ) {
+          return res.status(400).json({ error: 'Data fallback booking tidak valid.' });
+        }
+
+        const pricing = calculateServerPricing(
+          villa,
+          bookingFallback.checkInDate,
+          parsedNights,
+          bookingFallback.addons
+        );
+
+        booking = await saveBooking({
+          invoiceNumber,
+          villaId: villa.id,
+          villaName: villa.name,
+          pricePerNight: villa.pricePerNight,
+          nights: parsedNights,
+          weekdayNights: pricing.weekdayNights,
+          weekendNights: pricing.weekendNights,
+          guests: parsedGuests,
+          checkInDate: bookingFallback.checkInDate,
+          checkOutDate: computeCheckOutDate(bookingFallback.checkInDate, parsedNights),
+          roomTotal: pricing.roomTotal,
+          addonsTotal: pricing.addonsTotal,
+          addons: pricing.normalizedAddons,
+          amount: pricing.totalAmount,
+          customer: {
+            name: String(bookingFallback.customer?.name || 'Tamu').trim(),
+            email: String(bookingFallback.customer?.email || '').trim(),
+            phone: normalizePhone(bookingFallback.customer?.phone),
+            notes: String(bookingFallback.customer?.notes || '').trim(),
+          },
+          status: 'PENDING',
+          mode: 'mock',
+          paymentMethod: null,
+          createdAt: bookingFallback.createdAt || new Date().toISOString(),
+          paidAt: null,
+        });
+      } else {
+        return res.status(404).json({ error: 'Data booking tidak ditemukan.' });
+      }
+    }
+
+    if (booking.mode !== 'mock' && isDokuConfigured()) {
+      return res.status(403).json({
+        error: 'Simulasi pembayaran hanya tersedia pada Mode Simulasi.',
+      });
+    }
+
+    const nextStatus = status === 'FAILED' ? 'FAILED' : 'PAID';
+
+    if (nextStatus === 'PAID') {
+      const paidBookings = await getPaidBookingsByVilla(booking.villaId);
+      const conflict = paidBookings.find(
+        (existing) =>
+          existing.invoiceNumber !== booking.invoiceNumber &&
+          datesOverlap(
+            booking.checkInDate,
+            booking.checkOutDate,
+            existing.checkInDate,
+            existing.checkOutDate
+          )
+      );
+      if (conflict) {
+        return res.status(409).json({
+          error: `Tanggal untuk ${booking.villaName} baru saja terisi oleh pesanan lain.`,
+        });
+      }
+    }
+
+    const updated = await updateBooking(invoiceNumber, {
+      status: nextStatus,
+      paymentMethod: paymentMethod || 'DOKU Simulation',
+      paidAt: nextStatus === 'PAID' ? new Date().toISOString() : null,
+    });
+
+    return res.json({ booking: updated });
+  } catch (error) {
+    console.error('Mock pay error:', error);
+    return res.status(500).json({ error: 'Gagal memproses simulasi pembayaran.' });
+  }
+});
+
+app.post('/api/doku/webhook', async (req, res) => {
   try {
     if (isDokuConfigured()) {
       const isValid = verifyWebhookSignature(req.headers, req.rawBody || '', req.originalUrl);
@@ -345,18 +415,19 @@ app.post('/api/doku/webhook', (req, res) => {
       return res.status(400).json({ error: 'Missing invoice_number.' });
     }
 
-    const bookings = readBookings();
-    const idx = bookings.findIndex((b) => b.invoiceNumber === invoiceNumber);
-    if (idx !== -1) {
+    const existing = await findBookingByInvoice(invoiceNumber);
+    if (existing) {
       if (txStatus === 'SUCCESS') {
-        bookings[idx].status = 'PAID';
-        bookings[idx].paidAt = new Date().toISOString();
-        bookings[idx].paymentMethod =
-          req.body?.channel?.id || req.body?.service?.id || 'DOKU';
+        await updateBooking(invoiceNumber, {
+          status: 'PAID',
+          paidAt: new Date().toISOString(),
+          paymentMethod: req.body?.channel?.id || req.body?.service?.id || 'DOKU',
+        });
       } else if (txStatus === 'FAILED' || txStatus === 'EXPIRED' || txStatus === 'CANCELLED') {
-        bookings[idx].status = 'FAILED';
+        await updateBooking(invoiceNumber, {
+          status: 'FAILED',
+        });
       }
-      writeBookings(bookings);
     }
 
     return res.status(200).json({ received: true });

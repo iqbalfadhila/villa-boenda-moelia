@@ -58,6 +58,7 @@ export async function createDokuCheckoutPayment({
   amount,
   villaName,
   nights,
+  lineItems,
   customer,
   callbackUrl,
   failedUrl,
@@ -70,6 +71,17 @@ export async function createDokuCheckoutPayment({
   const requestTimestamp = getIsoUtcTimestamp();
 
   const unitPrice = Math.round(amount / nights);
+  const resolvedLineItems =
+    Array.isArray(lineItems) && lineItems.length > 0
+      ? lineItems
+      : [
+          {
+            name: `${villaName} (${nights} malam)`,
+            price: unitPrice,
+            quantity: nights,
+          },
+        ];
+
   const payload = {
     order: {
       amount,
@@ -78,13 +90,7 @@ export async function createDokuCheckoutPayment({
       callback_url: callbackUrl,
       failed_url: failedUrl,
       auto_redirect: true,
-      line_items: [
-        {
-          name: `${villaName} (${nights} malam)`,
-          price: unitPrice,
-          quantity: nights,
-        },
-      ],
+      line_items: resolvedLineItems,
     },
     customer: {
       id: customer.id || invoiceNumber,

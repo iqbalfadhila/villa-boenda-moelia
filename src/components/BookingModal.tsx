@@ -1,6 +1,11 @@
 import { useState, FormEvent } from 'react';
 import { X, CreditCard, ShieldCheck, Loader2, Calendar, Users, Moon } from 'lucide-react';
-import { VillaUnit, formatRupiah, formatTanggalIndo } from '../config/villaConfig';
+import {
+  VillaUnit,
+  SelectedAddon,
+  formatRupiah,
+  formatTanggalIndo,
+} from '../config/villaConfig';
 import { useModalBehavior } from '../hooks/useModalBehavior';
 
 interface BookingModalProps {
@@ -11,6 +16,11 @@ interface BookingModalProps {
   guests: number;
   checkInDate: string;
   checkOutDate: string;
+  weekdayNights: number;
+  weekendNights: number;
+  roomTotal: number;
+  addonsTotal: number;
+  addons: SelectedAddon[];
   totalCost: number;
   onMockCheckoutStart: (invoiceNumber: string) => void;
 }
@@ -23,6 +33,9 @@ export function BookingModal({
   guests,
   checkInDate,
   checkOutDate,
+  weekdayNights,
+  weekendNights,
+  addons,
   totalCost,
   onMockCheckoutStart,
 }: BookingModalProps) {
@@ -30,6 +43,7 @@ export function BookingModal({
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
+  const [agreedTerms, setAgreedTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -53,6 +67,10 @@ export function BookingModal({
       setErrorMsg('Mohon masukkan nomor WhatsApp / HP yang aktif.');
       return;
     }
+    if (!agreedTerms) {
+      setErrorMsg('Mohon centang persetujuan syarat & ketentuan menginap terlebih dahulu.');
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -64,6 +82,7 @@ export function BookingModal({
           nights,
           guests,
           checkInDate,
+          addons: addons.map((a) => ({ id: a.id, quantity: a.quantity })),
           customer: {
             name: name.trim(),
             email: email.trim(),
@@ -183,6 +202,29 @@ export function BookingModal({
               </p>
             </div>
           </div>
+          {(weekendNights > 0 || addons.length > 0) && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[#1E4631]/10 pt-2.5 text-[11px] text-[#1A2B22]/75">
+              {weekdayNights > 0 && (
+                <span className="rounded-full bg-white px-2.5 py-0.5 font-medium">
+                  {weekdayNights} malam Weekday
+                </span>
+              )}
+              {weekendNights > 0 && (
+                <span className="rounded-full bg-[#D49B4B]/15 px-2.5 py-0.5 font-semibold text-[#9C6B23]">
+                  {weekendNights} malam Weekend
+                </span>
+              )}
+              {addons.map((addon) => (
+                <span
+                  key={addon.id}
+                  className="rounded-full bg-[#E8F0E7] px-2.5 py-0.5 font-medium text-[#1E4631]"
+                >
+                  + {addon.name}
+                  {addon.quantity > 1 ? ` (${addon.quantity}x)` : ''}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
@@ -277,6 +319,23 @@ export function BookingModal({
               </span>
             ))}
           </div>
+
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-[#1E4631]/15 bg-[#F4F8F4] p-3 text-xs leading-relaxed text-[#1A2B22]/85">
+            <input
+              type="checkbox"
+              checked={agreedTerms}
+              onChange={(e) => {
+                setAgreedTerms(e.target.checked);
+                if (e.target.checked && errorMsg) setErrorMsg('');
+              }}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#1E4631]/30 accent-[#1E4631]"
+            />
+            <span>
+              Saya menyetujui aturan menginap (<strong>Check-in 14:00 WIB</strong>,{' '}
+              <strong>Check-out 12:00 WIB</strong>) dan kebijakan perubahan jadwal (reschedule
+              maksimal H-3 melalui Admin WhatsApp).
+            </span>
+          </label>
 
           <div className="flex flex-col-reverse gap-2.5 pt-2 sm:flex-row sm:justify-end">
             <button

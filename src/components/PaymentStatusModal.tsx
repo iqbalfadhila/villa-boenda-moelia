@@ -9,9 +9,11 @@ import {
   RefreshCw,
   CreditCard,
   ShieldAlert,
+  Printer,
 } from 'lucide-react';
 import {
   VILLA_CONFIG,
+  SelectedAddon,
   formatRupiah,
   formatTanggalIndo,
   buildWhatsAppUrl,
@@ -24,9 +26,14 @@ interface BookingRecord {
   villaName: string;
   pricePerNight: number;
   nights: number;
+  weekdayNights?: number;
+  weekendNights?: number;
   guests: number;
   checkInDate: string;
   checkOutDate: string;
+  roomTotal?: number;
+  addonsTotal?: number;
+  addons?: SelectedAddon[];
   amount: number;
   customer: {
     name: string;
@@ -45,6 +52,7 @@ interface PaymentStatusModalProps {
   invoiceNumber: string | null;
   isMockCheckout: boolean;
   onClose: () => void;
+  onBookingUpdated?: () => void;
 }
 
 const MOCK_METHODS = [
@@ -54,10 +62,152 @@ const MOCK_METHODS = [
   'GoPay / OVO',
 ];
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function handlePrintVoucher(booking: BookingRecord) {
+  const statusLabel =
+    booking.status === 'PAID'
+      ? 'LUNAS'
+      : booking.status === 'FAILED'
+        ? 'GAGAL / DIBATALKAN'
+        : 'MENUNGGU PEMBAYARAN';
+  const statusColor =
+    booking.status === 'PAID'
+      ? '#1E4631'
+      : booking.status === 'FAILED'
+        ? '#B91C1C'
+        : '#B45309';
+  const statusBg =
+    booking.status === 'PAID'
+      ? '#E8F0E7'
+      : booking.status === 'FAILED'
+        ? '#FEF2F2'
+        : '#FFFBEB';
+
+  const html = `<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>E-Voucher ${escapeHtml(booking.invoiceNumber)} - ${escapeHtml(VILLA_CONFIG.brandName)}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #1A2B22; margin: 0; padding: 32px; background: #fff; }
+    .voucher { max-width: 680px; margin: 0 auto; border: 2px solid #1E4631; border-radius: 16px; overflow: hidden; }
+    .header { background: #1E4631; color: #fff; padding: 24px 28px; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .brand { font-size: 20px; font-weight: 700; letter-spacing: 0.5px; margin: 0; }
+    .tagline { font-size: 12px; color: #E8B86D; margin: 4px 0 0; font-style: italic; }
+    .sub { font-size: 11px; color: #D8E8D8; margin: 6px 0 0; }
+    .badge { display: inline-block; padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; background: ${statusBg}; color: ${statusColor}; }
+    .content { padding: 24px 28px; }
+    .inv-box { background: #F4F8F4; border: 1px solid #D8E8D8; border-radius: 12px; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    .inv-label { font-size: 11px; text-transform: uppercase; color: #3B7A57; font-weight: 700; }
+    .inv-code { font-family: monospace; font-size: 18px; font-weight: 700; color: #1E4631; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    td { padding: 10px 0; border-bottom: 1px solid #E8F0E7; vertical-align: top; }
+    td.label { color: #52635A; width: 42%; }
+    td.value { font-weight: 600; text-align: right; color: #1A2B22; }
+    tr.total td { border-bottom: none; padding-top: 14px; font-size: 16px; color: #1E4631; font-weight: 700; }
+    .notes { margin-top: 18px; background: #F4F8F4; border-radius: 10px; padding: 12px 16px; font-size: 12px; line-height: 1.5; color: #1A2B22; }
+    .footer { border-top: 1px dashed #A8CBB7; padding: 14px 28px; font-size: 11px; color: #52635A; display: flex; justify-content: space-between; }
+    @media print { body { padding: 0; } .voucher { border-width: 1px; } }
+  </style>
+</head>
+<body>
+  <div class="voucher">
+    <div class="header">
+      <div>
+        <h1 class="brand">${escapeHtml(VILLA_CONFIG.brandName)}</h1>
+        <p class="tagline">&ldquo;${escapeHtml(VILLA_CONFIG.tagline)}&rdquo;</p>
+        <p class="sub">${escapeHtml(VILLA_CONFIG.address)}</p>
+      </div>
+      <span class="badge">${statusLabel}</span>
+    </div>
+    <div class="content">
+      <div class="inv-box">
+        <div>
+          <div class="inv-label">Nomor Invoice / E-Voucher</div>
+          <div class="inv-code">${escapeHtml(booking.invoiceNumber)}</div>
+        </div>
+        <div style="text-align:right; font-size:12px; color:#52635A;">
+          WhatsApp Admin<br/><strong style="color:#1E4631;">${escapeHtml(VILLA_CONFIG.whatsappDisplay)}</strong>
+        </div>
+      </div>
+      <table>
+        <tr><td class="label">Unit Villa</td><td class="value">${escapeHtml(booking.villaName)}</td></tr>
+        <tr><td class="label">Check-in</td><td class="value">${escapeHtml(formatTanggalIndo(booking.checkInDate))} (14:00 WIB)</td></tr>
+        <tr><td class="label">Check-out</td><td class="value">${escapeHtml(formatTanggalIndo(booking.checkOutDate))} (12:00 WIB)</td></tr>
+        <tr><td class="label">Durasi &amp; Tamu</td><td class="value">${booking.nights} malam${booking.weekendNights ? ` (${booking.weekdayNights || 0} weekday, ${booking.weekendNights} weekend)` : ''} · ${booking.guests} orang</td></tr>
+        <tr><td class="label">Nama Pemesan</td><td class="value">${escapeHtml(booking.customer.name)}</td></tr>
+        <tr><td class="label">No. WhatsApp / Email</td><td class="value">${escapeHtml(booking.customer.phone)} · ${escapeHtml(booking.customer.email)}</td></tr>
+        ${
+          booking.addons && booking.addons.length > 0
+            ? `<tr><td class="label">Tambahan (Add-on)</td><td class="value">${booking.addons
+                .map((a) => `${escapeHtml(a.name)}${a.quantity > 1 ? ` (${a.quantity}x)` : ''} · ${escapeHtml(formatRupiah(a.subtotal))}`)
+                .join('<br/>')}</td></tr>`
+            : ''
+        }
+        ${booking.paymentMethod ? `<tr><td class="label">Metode Pembayaran</td><td class="value">${escapeHtml(booking.paymentMethod)}</td></tr>` : ''}
+        ${booking.customer.notes ? `<tr><td class="label">Catatan Khusus</td><td class="value">${escapeHtml(booking.customer.notes)}</td></tr>` : ''}
+        <tr class="total"><td class="label">Total Pembayaran</td><td class="value">${escapeHtml(formatRupiah(booking.amount))}</td></tr>
+      </table>
+      <div class="notes">
+        <strong>Informasi Check-in:</strong> Tunjukkan E-Voucher ini (cetak atau versi PDF/ponsel) kepada petugas resort saat tiba di lokasi. Perubahan jadwal (reschedule) dapat diajukan maksimal H-3 melalui WhatsApp Admin.
+      </div>
+    </div>
+    <div class="footer">
+      <span>Dicetak dari website resmi ${escapeHtml(VILLA_CONFIG.brandName)}</span>
+      <span>IG: ${escapeHtml(VILLA_CONFIG.instagramHandle)} · TikTok: ${escapeHtml(VILLA_CONFIG.tiktokHandle)}</span>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const cleanup = () => {
+    if (iframe.parentNode) {
+      iframe.parentNode.removeChild(iframe);
+    }
+  };
+
+  const doc = iframe.contentWindow?.document;
+  if (!doc || !iframe.contentWindow) {
+    cleanup();
+    return;
+  }
+
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  const win = iframe.contentWindow;
+  win.onafterprint = cleanup;
+  setTimeout(() => {
+    win.focus();
+    win.print();
+    setTimeout(cleanup, 60000);
+  }, 150);
+}
+
 export function PaymentStatusModal({
   invoiceNumber,
   isMockCheckout,
   onClose,
+  onBookingUpdated,
 }: PaymentStatusModalProps) {
   const [booking, setBooking] = useState<BookingRecord | null>(null);
   const [loading, setLoading] = useState(false);
@@ -134,6 +284,9 @@ export function PaymentStatusModal({
         throw new Error(data?.error || 'Gagal memperbarui simulasi pembayaran.');
       }
       setBooking(data.booking);
+      if (data.booking.status === 'PAID') {
+        onBookingUpdated?.();
+      }
       try {
         sessionStorage.setItem(
           `bmv_mock_booking_${booking.invoiceNumber}`,
@@ -171,6 +324,11 @@ export function PaymentStatusModal({
         `- Check-in / Check-out: ${formatTanggalIndo(booking.checkInDate)} s.d. ${formatTanggalIndo(booking.checkOutDate)} (${booking.nights} malam)`,
         `- Tamu: ${booking.guests} orang`,
         `- Nama Pemesan: ${booking.customer.name} (${booking.customer.phone})`,
+        booking.addons && booking.addons.length > 0
+          ? `- Tambahan: ${booking.addons
+              .map((a) => `${a.name}${a.quantity > 1 ? ` (${a.quantity}x)` : ''}`)
+              .join(', ')}`
+          : '',
         `- Total: ${formatRupiah(booking.amount)}`,
         booking.paymentMethod ? `- Metode: ${booking.paymentMethod}` : '',
         '',
@@ -360,6 +518,16 @@ export function PaymentStatusModal({
                   {booking.customer.name} ({booking.guests} pax)
                 </span>
               </div>
+              {booking.addons && booking.addons.length > 0 && (
+                <div className="flex justify-between gap-4">
+                  <span className="text-[#1A2B22]/70">Tambahan (Add-on)</span>
+                  <span className="text-right font-medium text-[#1A2B22]">
+                    {booking.addons
+                      .map((a) => `${a.name}${a.quantity > 1 ? ` (${a.quantity}x)` : ''}`)
+                      .join(', ')}
+                  </span>
+                </div>
+              )}
               {booking.paymentMethod && (
                 <div className="flex justify-between gap-4">
                   <span className="text-[#1A2B22]/70">Metode Pembayaran</span>
@@ -386,6 +554,17 @@ export function PaymentStatusModal({
                 <MessageCircle className="h-4 w-4" />
                 Kirim Bukti Booking ke WhatsApp Admin
               </a>
+
+              {booking.status !== 'FAILED' && (
+                <button
+                  type="button"
+                  onClick={() => handlePrintVoucher(booking)}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#1E4631]/20 bg-[#F4F8F4] px-5 py-2.5 text-sm font-semibold text-[#1E4631] transition hover:bg-[#E8F0E7]"
+                >
+                  <Printer className="h-4 w-4 text-[#3B7A57]" />
+                  Cetak / Simpan E-Voucher (PDF)
+                </button>
+              )}
 
               {booking.status === 'PENDING' && (
                 <button

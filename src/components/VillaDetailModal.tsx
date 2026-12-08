@@ -445,10 +445,14 @@ export function VillaDetailModal({
             <div>
               <p className="font-serif text-2xl font-bold text-[#1E4631]">
                 {formatRupiah(villa.pricePerNight)}
-                <span className="font-sans text-xs font-normal text-[#1A2B22]/65"> / malam</span>
+                <span className="font-sans text-xs font-normal text-[#1A2B22]/65"> / malam (Weekday)</span>
               </p>
-              <p className="text-xs text-[#1A2B22]/65">
-                ± {formatRupiah(perPaxEstimate)} / orang jika kapasitas penuh
+              <p className="text-xs text-[#1A2B22]/70">
+                Weekend (Jum–Sab):{' '}
+                <span className="font-semibold text-[#9C6B23]">
+                  {formatRupiah(villa.weekendPricePerNight)}
+                </span>{' '}
+                · ± {formatRupiah(perPaxEstimate)} / orang
               </p>
             </div>
 
